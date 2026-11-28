@@ -375,9 +375,9 @@ function buildWeeklyTable(schedule){
               </div>
 
               <div class="weekly-entry-details">
-                Section: <strong>${esc(course.section||'-')}</strong>
+                Section: <strong>${esc(sectionLabels(course))}</strong>
                 <span>•</span>
-                Section Count: <strong>${esc(course.count)}</strong>
+                Section Counts: <strong>${esc(sectionCounts(course))}</strong>
               </div>
 
             </div>
@@ -868,6 +868,55 @@ function validateFixedSelections(){
   return {ok:true,fixed:fixedSelections.map(x=>x.section)};
 }
 
+function sectionSlot(row) {
+  const entries = row.meetings?.length ? row.meetings : [row];
+  const slots = new Set();
+
+  for (const meeting of entries) {
+    const days = normalizeDayTokens(meeting.days);
+    const range = timeRange(meeting.time);
+
+    if (!days.length || !range) return '';
+
+    for (const day of days) {
+      slots.add(day + '|' + range.join('-'));
+    }
+  }
+
+  return [...slots].sort().join(',');
+}
+
+function matchingSections(row) {
+  const matches = [row];
+  const slot = sectionSlot(row);
+  if (!slot) return matches;
+
+  const groupKey = norm(row.code || row.course);
+  const seen = new Set([row.section]);
+
+  for (const other of eligibleSectionsForGroup(groupKey)) {
+    if (!other.section || seen.has(other.section)) continue;
+    if (sectionSlot(other) !== slot) continue;
+
+    matches.push(other);
+    seen.add(other.section);
+  }
+
+  return matches;
+}
+
+function sectionLabels(row) {
+  return matchingSections(row)
+    .map(section => section.section || '-')
+    .join(', ');
+}
+
+function sectionCounts(row) {
+  return matchingSections(row)
+    .map(section => `${section.section || '-'} (${section.count})`)
+    .join(', ');
+}
+
 function generate(more=false){
   const min=Number($('minCount').value||0);
   const max=Number($('maxCount').value||Infinity);
@@ -1018,7 +1067,7 @@ generated.forEach((schedule,i)=>{
              </td>
 
              <td>
-               <span class="pill">${esc(x.section||'-')}</span>
+               <span class="pill">${esc(sectionLabels(x))}</span>
              </td>
 
              <td>
@@ -1038,7 +1087,7 @@ generated.forEach((schedule,i)=>{
                <span class="pill">${esc(x.status||'Open')}</span>
              </td>
 
-             <td>${x.count}</td>
+             <td>${esc(sectionCounts(x))}</td>
 
            </tr>`;
 
