@@ -7,6 +7,13 @@ function findKey(obj,names){
   return keys.find(k=>want.includes(norm(k))) ||
          keys.find(k=>want.some(w=>norm(k).includes(w))) || null;
 }
+
+function courseGroupKey(row) {
+  const code = norm(row.code);
+  const title = row.course.trim().toLowerCase().replace(/\s+/g, ' ');
+  return JSON.stringify([code, title]);
+}
+
 function num(v){
   if(typeof v==='number') return v;
   const m=String(v??'').replace(/,/g,'').match(/-?\d+(?:\.\d+)?/);
@@ -139,7 +146,7 @@ async function loadFile(file){
 
     groups={};
     for(const r of rows){
-      const groupKey=norm(r.code||r.course);
+      const groupKey = courseGroupKey(r);
       if(groupKey)(groups[groupKey]??=[]).push(r);
     }
 
@@ -176,7 +183,7 @@ function renderCourses(){
 
   for(const [groupKey,rs] of Object.entries(groups)){
     const matches=!q ||
-      groupKey.includes(norm(q)) ||
+      norm(rs[0].code).includes(norm(q)) ||
       rs.some(r=>r.code.toLowerCase().includes(q)||r.course.toLowerCase().includes(q));
 
     if(!matches)continue;
@@ -858,7 +865,7 @@ function matchingSections(row) {
   const slot = sectionSlot(row);
   if (!slot) return matches;
 
-  const groupKey = norm(row.code || row.course);
+  const groupKey = courseGroupKey(row);
   const seen = new Set([row.section]);
 
   for (const other of eligibleSectionsForGroup(groupKey)) {
