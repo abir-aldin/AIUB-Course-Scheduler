@@ -574,48 +574,15 @@ function normalizeDayTokens(v){
   return [...new Set(out)];
 }
 
-/*
-  AIUB non-lab pattern:
-  Sunday + Tuesday share the same repeated class-time slot.
-  Monday + Wednesday share the same repeated class-time slot.
-  Lab/practical classes keep their exact day identity.
-*/
 
-function logicalDays(r,meeting=r){
+function logicalDays(r, meeting = r) {
 
-  const days=normalizeDayTokens(meeting.days);
+  // Always use the actual meeting days provided by Excel.
+  // Never merge Sunday with Tuesday or Monday with Wednesday.
 
-  const type=String(meeting.type||'')
-    .trim()
-    .toLowerCase();
-
-  // Use the actual meeting type from Excel
-  const lab=type
-    ? /\b(lab|laboratory|practical)\b/.test(type)
-    : isLabCourse(r);
-
-  // Lab classes retain their actual weekdays
-  if(lab) return days;
-
-  // Preserve existing AIUB theory scheduling logic
-  const out=[];
-
-  for(const d of days){
-
-    if(d==='SU' || d==='T'){
-      out.push('SUN_TUE');
-    }
-    else if(d==='M' || d==='W'){
-      out.push('MON_WED');
-    }
-    else{
-      out.push(d);
-    }
-
-  }
-
-  return [...new Set(out)];
+  return normalizeDayTokens(meeting.days);
 }
+
 
 
 function meetings(r){
